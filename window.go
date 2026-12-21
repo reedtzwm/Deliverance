@@ -26,7 +26,13 @@ func roundWindow(_ context.Context) {
 
 	const dwmWindowCornerPreference = 33
 	corner := uint32(2) // DWMWCP_ROUND
-	windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(
+	setAttribute := windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
+	setAttribute.Call(
 		hwnd, dwmWindowCornerPreference, uintptr(unsafe.Pointer(&corner)), unsafe.Sizeof(corner),
 	)
+
+	// Внешняя обводка DWM следует за системным радиусом и масштабированием.
+	const dwmBorderColor = 34
+	borderColor := uint32(0x003b4a75) // COLORREF: #754a3b
+	setAttribute.Call(hwnd, dwmBorderColor, uintptr(unsafe.Pointer(&borderColor)), unsafe.Sizeof(borderColor))
 }

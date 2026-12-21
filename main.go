@@ -46,7 +46,7 @@ func main() {
 			},
 		},
 		Windows: &windows.Options{
-			Theme:           windows.Light,
+			Theme:           windows.SystemDefault,
 			WindowClassName: windowClassName,
 		},
 		Bind: []interface{}{

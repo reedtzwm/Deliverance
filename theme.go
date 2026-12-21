@@ -32,7 +32,7 @@ func systemDark() bool {
 func windowBackground(theme string) *options.RGBA {
 	dark := theme == "dark" || (theme != "light" && systemDark())
 	if dark {
-		return &options.RGBA{R: 24, G: 23, B: 28, A: 255}
+		return &options.RGBA{R: 38, G: 12, B: 6, A: 255}
 	}
-	return &options.RGBA{R: 250, G: 247, B: 240, A: 255}
+	return &options.RGBA{R: 255, G: 248, B: 239, A: 255}
 }
