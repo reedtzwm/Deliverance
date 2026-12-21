@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"zapretgui/internal/updsig"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // ---- ЗАГОТОВКА самообновления самого приложения ----
@@ -22,7 +24,7 @@ import (
 // (тег релиза — например 1.1.0 или v1.1.0).
 // Версию при сборке можно задать так: go build -ldflags "-X main.appVersion=1.1.0"
 
-var appVersion = "1.8.3"
+var appVersion = "1.8.4"
 
 const selfRepo = "reedtzwm/Deliverance"
 
@@ -65,41 +67,80 @@ func (a *App) CheckSelfUpdate() SelfUpdateInfo {
 // ApplySelfUpdate скачивает установщик новой версии и запускает его тихо.
 // Установщик сам закроет приложение (CloseApplications) и поставит новую версию поверх.
 func (a *App) ApplySelfUpdate() string {
+	if !a.selfUpdateMu.TryLock() {
+		return "Обновление уже выполняется"
+	}
+	defer a.selfUpdateMu.Unlock()
+
+	progress := func(message string) {
+		runtime.EventsEmit(a.ctx, "self-update", message)
+	}
+	progress("Проверяю последнюю версию…")
 	info := a.CheckSelfUpdate()
 	if !info.Configured {
-		return "Самообновление не настроено (selfRepo пуст)"
+		return "Источник обновлений не настроен"
+	}
+	if info.Error != "" {
+		return "Ошибка проверки обновления: " + info.Error
 	}
 	if !info.Available {
 		return "Установлена последняя версия"
 	}
-	// имя файла строится из версии без «v», каталог загрузки — из исходного тега
+
 	name := fmt.Sprintf("%s%s.exe", installerPrefix, info.Latest)
 	base := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", selfRepo, info.Tag, name)
-	dst := filepath.Join(os.TempDir(), name)
-	_ = os.Remove(dst)
-
-	if err := download(base, dst, 200<<20); err != nil {
-		return "Ошибка загрузки: " + err.Error()
+	dir, err := os.MkdirTemp("", "dzapret-update-")
+	if err != nil {
+		return "Не удалось создать папку обновления: " + err.Error()
 	}
+	dst := filepath.Join(dir, name)
+	preserve := false
+	defer func() {
+		if !preserve {
+			_ = os.RemoveAll(dir)
+		}
+	}()
+
+	progress("Получаю подпись обновления…")
 	sigBytes, err := fetchSmall(base+".sig", 4096)
 	if err != nil {
-		_ = os.Remove(dst)
 		return "Не удалось получить подпись обновления: " + err.Error()
 	}
-	// запуск только после успешной проверки подписи
+	progress("Скачиваю установщик…")
+	if err := download(base, dst, 200<<20, func(received, total int64) {
+		if total > 0 {
+			progress(fmt.Sprintf("Скачиваю установщик… %d%%", received*100/total))
+		} else {
+			progress(fmt.Sprintf("Скачиваю установщик… %.1f МБ", float64(received)/(1<<20)))
+		}
+	}); err != nil {
+		return "Ошибка загрузки: " + err.Error()
+	}
+	progress("Проверяю подпись установщика…")
 	if err := updsig.VerifyFile(updatePubKeyHex, string(sigBytes), dst); err != nil {
-		_ = os.Remove(dst)
 		return "Обновление отклонено: " + err.Error()
 	}
-	// Только что скачанный exe может быть на несколько секунд занят антивирусом (проверка нового файла):
-	// Windows тогда отвечает «файл используется другим процессом». Пробуем запустить несколько раз.
-	args := []string{"/VERYSILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS"}
-	err = retryStart(func() error { return exec.Command(dst, args...).Start() }, 30, time.Second)
+
+	progress("Запускаю установщик…")
+	logPath := filepath.Join(dataDir(), "selfupdate.log")
+	args := []string{"/VERYSILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/NORESTART", "/LOG=" + logPath}
+	var cmd *exec.Cmd
+	err = retryStart(func() error {
+		cmd = exec.Command(dst, args...)
+		return cmd.Start()
+	}, 30, time.Second)
+	preserve = true
 	if err != nil {
-		// файл не удаляем: его можно запустить вручную
-		return "Не удалось запустить установщик: " + err.Error() + ". Файл сохранён: " + dst + " — запустите его вручную."
+		return "Не удалось запустить установщик: " + err.Error() + ". Файл сохранён: " + dst
 	}
-	return "Подпись проверена, установка обновления запущена"
+	go func() {
+		if err := cmd.Wait(); err != nil {
+			progress("Ошибка установки: " + err.Error() + ". Журнал: " + logPath)
+			return
+		}
+		_ = os.RemoveAll(dir)
+	}()
+	return "Подпись проверена, установка запущена. Журнал: " + logPath
 }
 
 // retryStart вызывает start, пока он не вернёт nil (но не более attempts раз, с паузой delay).
@@ -116,7 +157,25 @@ func retryStart(start func() error, attempts int, delay time.Duration) error {
 	return err
 }
 
-func download(url, dst string, limit int64) error {
+type downloadProgress struct {
+	writer     io.Writer
+	total      int64
+	received   int64
+	lastReport time.Time
+	report     func(int64, int64)
+}
+
+func (p *downloadProgress) Write(data []byte) (int, error) {
+	n, err := p.writer.Write(data)
+	p.received += int64(n)
+	if p.report != nil && time.Since(p.lastReport) >= 200*time.Millisecond {
+		p.report(p.received, p.total)
+		p.lastReport = time.Now()
+	}
+	return n, err
+}
+
+func download(url, dst string, limit int64, report func(int64, int64)) error {
 	resp, err := (&http.Client{Timeout: 5 * time.Minute}).Get(url)
 	if err != nil {
 		return err
@@ -129,13 +188,20 @@ func download(url, dst string, limit int64) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	n, err := io.Copy(f, io.LimitReader(resp.Body, limit+1))
-	if err != nil {
-		return err
+	writer := &downloadProgress{writer: f, total: resp.ContentLength, report: report}
+	n, copyErr := io.Copy(writer, io.LimitReader(resp.Body, limit+1))
+	closeErr := f.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	if closeErr != nil {
+		return closeErr
 	}
 	if n > limit {
 		return fmt.Errorf("файл слишком большой")
+	}
+	if report != nil {
+		report(n, resp.ContentLength)
 	}
 	return nil
 }

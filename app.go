@@ -22,11 +22,12 @@ type State struct {
 }
 
 type App struct {
-	tg     *TgProxy
-	ctx    context.Context
-	mu     sync.Mutex
-	busy   bool
-	cancel context.CancelFunc
+	tg           *TgProxy
+	ctx          context.Context
+	mu           sync.Mutex
+	busy         bool
+	cancel       context.CancelFunc
+	selfUpdateMu sync.Mutex
 }
 
 func NewApp() *App { return &App{} }

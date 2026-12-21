@@ -221,28 +221,51 @@ $('btnDomains').onclick = async () => {
   domainsLoaded = false; // перечитать нормализованный список
 };
 
-// ---- обновление самой программы (заготовка) ----
+// ---- обновление самой программы ----
 let selfInfo = null;
+let selfBusy = false;
+EventsOn('self-update', (message) => {
+  $('selfText').textContent = message;
+});
+
 async function refreshSelf(apply) {
+  if (selfBusy) return;
+  selfBusy = true;
   const t = $('selfText');
-  if (apply && selfInfo && selfInfo.available) {
-    t.textContent = await ApplySelfUpdate();
-    return;
-  }
-  selfInfo = await CheckSelfUpdate();
-  if (!selfInfo.configured) {
-    t.textContent = `Версия ${selfInfo.current} · источник обновлений пока не настроен`;
-    $('btnSelf').disabled = true;
-  } else if (selfInfo.error) {
-    t.textContent = 'Ошибка проверки: ' + selfInfo.error;
-  } else if (selfInfo.available) {
-    t.textContent = `Доступна версия ${selfInfo.latest} (сейчас ${selfInfo.current})`;
-    $('btnSelf').textContent = 'Обновить';
-  } else {
-    t.textContent = `Версия ${selfInfo.current} · установлена последняя`;
+  const button = $('btnSelf');
+  button.disabled = true;
+  try {
+    if (apply && selfInfo?.available) {
+      button.textContent = 'Обновление…';
+      t.textContent = 'Подготавливаю обновление…';
+      t.textContent = await ApplySelfUpdate();
+      button.textContent = 'Обновить';
+      return;
+    }
+
+    button.textContent = 'Проверка…';
+    t.textContent = 'Проверяю доступные версии…';
+    selfInfo = await CheckSelfUpdate();
+    button.textContent = 'Проверить';
+    if (!selfInfo.configured) {
+      t.textContent = 'Источник обновлений не настроен';
+    } else if (selfInfo.error) {
+      t.textContent = 'Ошибка проверки: ' + selfInfo.error;
+    } else if (selfInfo.available) {
+      t.textContent = `Доступна версия ${selfInfo.latest} (сейчас ${selfInfo.current})`;
+      button.textContent = 'Обновить';
+    } else {
+      t.textContent = `Версия ${selfInfo.current} · установлена последняя`;
+    }
+  } catch (err) {
+    t.textContent = 'Ошибка обновления: ' + String(err);
+    button.textContent = selfInfo?.available ? 'Обновить' : 'Проверить';
+  } finally {
+    selfBusy = false;
+    button.disabled = selfInfo?.configured === false;
   }
 }
 $('btnSelf').onclick = () => refreshSelf(true);
 
 GetState().then(render);
-AppVersion().then((v) => ($('selfText').textContent = `Версия ${v}`));
+AppVersion().then((v) => { if (!selfBusy && !selfInfo) $('selfText').textContent = `Версия ${v}`; });

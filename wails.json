@@ -6,6 +6,10 @@
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
+  "info": {
+    "productName": "DZapret",
+    "productVersion": "1.8.4"
+  },
   "author": {
     "name": "Olga",
     "email": "olyaes@mail.ru"

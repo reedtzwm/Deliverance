@@ -2,7 +2,7 @@
 ; Файлы zapret приложение скачивает само в %ProgramData%\DZapret.
 #define AppName "DZapret"
 #ifndef AppVer
-  #define AppVer "1.8.3"
+  #define AppVer "1.8.4"
 #endif
 #define AppExe  "dzapret.exe"
 
@@ -28,6 +28,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+ChangesAssociations=yes
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
