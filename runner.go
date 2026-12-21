@@ -8,6 +8,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 const hideWindow = 0x08000000 // CREATE_NO_WINDOW
@@ -54,13 +57,32 @@ func batCommand(dir, name string) *exec.Cmd {
 	return cmd
 }
 
+var zapretProcesses = []string{"winws.exe", "winws2.exe"}
+
 func isRunning() bool {
-	out, err := hidden(exec.Command("tasklist", "/FI", "IMAGENAME eq winws.exe", "/NH")).Output()
-	return err == nil && strings.Contains(strings.ToLower(string(out)), "winws.exe")
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(snapshot)
+
+	entry := windows.ProcessEntry32{}
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	for err := windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
+		name := windows.UTF16ToString(entry.ExeFile[:])
+		for _, process := range zapretProcesses {
+			if strings.EqualFold(name, process) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func stopZapret() {
-	_ = hidden(exec.Command("taskkill", "/F", "/IM", "winws.exe")).Run()
+	for _, process := range zapretProcesses {
+		_ = hidden(exec.Command("taskkill", "/F", "/IM", process)).Run()
+	}
 	// драйвер WinDivert остаётся загруженным — освобождаем, чтобы можно было обновить файлы
 	_ = hidden(exec.Command("sc", "stop", "WinDivert")).Run()
 	_ = hidden(exec.Command("sc", "stop", "WinDivert14")).Run()
@@ -69,7 +91,7 @@ func stopZapret() {
 	}
 }
 
-// startBat запускает батник скрытно. Сам батник через `start /min` порождает winws.exe и завершается.
+// startBat запускает батник скрытно. Сам батник через `start /min` порождает winws.exe или winws2.exe и завершается.
 func startBat(name string) error {
 	stopZapret()
 	applyUserSettings()
@@ -81,7 +103,7 @@ func startBat(name string) error {
 		return err
 	}
 	go func() { _ = cmd.Wait() }()
-	// ждём появления winws.exe
+	// ждём появления процесса zapret
 	for i := 0; i < 40; i++ {
 		if isRunning() {
 			return nil

@@ -22,7 +22,7 @@ import (
 // (тег релиза — например 1.1.0 или v1.1.0).
 // Версию при сборке можно задать так: go build -ldflags "-X main.appVersion=1.1.0"
 
-var appVersion = "1.8.1"
+var appVersion = "1.8.2"
 
 const selfRepo = "reedtzwm/Deliverance"
 

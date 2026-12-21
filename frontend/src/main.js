@@ -30,6 +30,7 @@ function render(s) {
   $('curBat').textContent = s.selected || 'не выбрана';
   $('status').classList.toggle('on', s.running);
   $('statusText').textContent = s.running ? 'Работает' : 'Остановлено';
+  $('btnToggle').classList.toggle('running', s.running);
   $('btnToggle').textContent = s.running ? 'Остановить' : 'Запустить';
   for (const id of ['btnToggle', 'btnAuto', 'btnUpdate']) $(id).disabled = s.busy;
 

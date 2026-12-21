@@ -2,7 +2,7 @@
 ; Файлы zapret приложение скачивает само в %ProgramData%\DZapret.
 #define AppName "DZapret"
 #ifndef AppVer
-  #define AppVer "1.8.0"
+  #define AppVer "1.8.2"
 #endif
 #define AppExe  "dzapret.exe"
 
@@ -64,6 +64,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent
 
 [UninstallRun]
 Filename: "taskkill"; Parameters: "/F /IM winws.exe"; Flags: runhidden; RunOnceId: "KillWinws"
+Filename: "taskkill"; Parameters: "/F /IM winws2.exe"; Flags: runhidden; RunOnceId: "KillWinws2"
 Filename: "sc"; Parameters: "stop WinDivert"; Flags: runhidden; RunOnceId: "StopDivert"
 Filename: "schtasks"; Parameters: "/Delete /TN ""DZapret"" /F"; Flags: runhidden; RunOnceId: "DelTask"
 
@@ -81,6 +82,7 @@ begin
   Exec('taskkill', '/F /IM deliverance.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec('taskkill', '/F /IM zapretgui.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec('taskkill', '/F /IM winws.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Exec('taskkill', '/F /IM winws2.exe', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec('schtasks', '/Delete /TN "Deliverance" /F', '', SW_HIDE, ewWaitUntilTerminated, R);
   Exec('schtasks', '/Delete /TN "ZapretGUI" /F', '', SW_HIDE, ewWaitUntilTerminated, R);
   Result := '';

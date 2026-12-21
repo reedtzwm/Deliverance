@@ -37,6 +37,7 @@ func main() {
 		},
 		BackgroundColour: windowBackground(loadConfig().Theme),
 		OnStartup:        app.startup,
+		OnDomReady:       roundWindow,
 		OnShutdown:       app.shutdown,
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "b7e2c4a1-5d3f-4e8a-9c61-dzapret",
@@ -45,7 +46,8 @@ func main() {
 			},
 		},
 		Windows: &windows.Options{
-			Theme: windows.Light,
+			Theme:           windows.Light,
+			WindowClassName: windowClassName,
 		},
 		Bind: []interface{}{
 			app,

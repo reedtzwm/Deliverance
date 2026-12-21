@@ -1,11 +1,32 @@
-/* Чёрно-белый «брутализм»: толстые чёрные рамки, жёсткие тени, без цветов */
-/* --b — «чернила» (текст и рамки), --w — «бумага» (фон). В тёмной теме они меняются местами. */
-:root { --b: #000; --w: #fff; --g: #f1f1f1; --m: #6b6b6b; --bw: 2px; --sh: 4px 4px 0 var(--sc); color-scheme: light; --a: #000; --af: #fff; --sc: #000; }
-:root[data-theme="dark"] { --b: #ededed; --w: #0e0e0e; --g: #1a1a1a; --m: #9b9b9b; --a: #262626; --af: #ededed; --sc: #2e2e2e; color-scheme: dark; }
+@font-face {
+  font-family: Frutiger;
+  src: url("./assets/fonts/Frutiger.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Frutiger;
+  src: url("./assets/fonts/Frutiger_bold.ttf") format("truetype");
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+:root {
+  --b: #19171b; --w: #faf7f0; --g: #fff0ae; --m: #5d5754;
+  --bw: 2px; --sh: 4px 4px 0 var(--sc); --sc: #19171b;
+  --a: #ffcf32; --af: #19171b; --green: #a7e75a;
+  --pink: #ff80a9; --purple: #c3a9ff; --blue: #a9dcff;
+  --surface: #fffdf8; color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --b: #f2ede5; --w: #18171c; --g: #353022; --m: #c4bdb7;
+  --sc: #08070a; --a: #ffcf32; --af: #19171b;
+  --surface: #24232b; color-scheme: dark;
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--w); color: var(--b);
-  font: 14px/1.4 "Segoe UI", system-ui, sans-serif; user-select: none; }
+  font: 14px/1.4 "Frutiger", "Segoe UI", system-ui, sans-serif; user-select: none; }
 #app { display: flex; flex-direction: column; height: 100%; border: var(--bw) solid var(--b); }
 .body { flex: 1; display: flex; min-height: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -58,10 +79,10 @@ h1 { margin: 0; font-size: 26px; letter-spacing: -.5px; }
 .pill { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border: var(--bw) solid var(--b);
   border-radius: 99px; font-weight: 600; }
 .dot { width: 10px; height: 10px; border-radius: 50%; border: var(--bw) solid var(--b); background: var(--w); }
-.pill.on { background: var(--a); color: var(--af); }
+.pill.on { background: var(--green); color: var(--af); }
 .pill.on .dot { background: var(--af); border-color: var(--af); }
 
-.card, .hero { border: var(--bw) solid var(--b); border-radius: 12px; padding: 14px 16px; background: var(--w); box-shadow: var(--sh); }
+.card, .hero { border: var(--bw) solid var(--b); border-radius: 12px; padding: 14px 16px; background: var(--surface); box-shadow: var(--sh); }
 .hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--g); }
 .big { font-size: 22px; font-weight: 700; word-break: break-word; margin-bottom: 4px; }
 
@@ -91,7 +112,7 @@ input.sw:checked { background: var(--a); }
 input.sw:checked::after { transform: translateX(20px); background: var(--af); }
 
 textarea { width: 100%; min-height: 150px; resize: vertical; background: var(--w); color: var(--b); border: var(--bw) solid var(--b);
-  border-radius: 8px; padding: 10px; font: 13px/1.5 Consolas, monospace; user-select: text; }
+  border-radius: 8px; padding: 10px; font: 13px/1.5 "Frutiger", "Segoe UI", sans-serif; user-select: text; }
 /* окно диагностики поверх приложения */
 .body { position: relative; }
 .modal { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
@@ -136,7 +157,7 @@ select.themesel { width: auto; min-width: 150px; }
 .ptext { display: flex; justify-content: space-between; margin-top: 6px; color: var(--m); }
 
 .log { flex: 1; min-height: 200px; overflow-y: auto; border: var(--bw) solid var(--b); border-radius: 12px; padding: 12px;
-  font: 12px/1.6 Consolas, monospace; white-space: pre-wrap; user-select: text; box-shadow: var(--sh); }
+  font: 12px/1.6 "Frutiger", "Segoe UI", sans-serif; white-space: pre-wrap; user-select: text; box-shadow: var(--sh); }
 
 /* собственная полоса прокрутки: тонкий ползунок без стрелок, цвета берутся из темы */
 ::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
@@ -149,3 +170,17 @@ select.themesel { width: auto; min-width: 150px; }
 ::-webkit-scrollbar-corner { background: transparent; }
 /* внутри карточек и поля журнала фон другой — ползунок подстраивается */
 .log::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { border-color: var(--w); }
+/* Цветовые акценты действий и разделов */
+#btnAuto { background: var(--purple); color: var(--af); }
+#btnUpdate { background: var(--blue); color: var(--af); }
+#btnToggle { background: var(--green); color: var(--af); }
+#btnToggle.running { background: var(--pink); }
+.nav[data-page="domains"].active { background: var(--purple); }
+.nav[data-page="settings"].active { background: var(--blue); }
+.nav[data-page="log"].active { background: var(--pink); }
+.nav.active:hover { background: var(--a); }
+.wc .close:hover { background: var(--pink); }
+.dsum.good { background: var(--green); color: var(--af); }
+.drow.ok .dmark { background: var(--green); }
+.drow.fail .dmark { background: var(--pink); }
+#barFill, #diagFill { background: var(--purple); }
