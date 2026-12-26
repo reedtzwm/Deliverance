@@ -24,7 +24,7 @@ import (
 // (тег релиза — например 1.1.0 или v1.1.0).
 // Версию при сборке можно задать так: go build -ldflags "-X main.appVersion=1.1.0"
 
-var appVersion = "1.8.4"
+var appVersion = "1.8.5"
 
 const selfRepo = "reedtzwm/Deliverance"
 
@@ -62,6 +62,22 @@ func (a *App) CheckSelfUpdate() SelfUpdateInfo {
 	info.Latest = strings.TrimPrefix(tag, "v")
 	info.Available = versionLess(appVersion, info.Latest)
 	return info
+}
+
+// Первая проверка запускается из интерфейса. Таймер продолжает работать в трее.
+func (a *App) watchSelfUpdates() {
+	ticker := time.NewTicker(30 * time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-ticker.C:
+			if info := a.CheckSelfUpdate(); info.Available {
+				runtime.EventsEmit(a.ctx, "self-update-available", info)
+			}
+		}
+	}
 }
 
 // ApplySelfUpdate скачивает установщик новой версии и запускает его тихо.

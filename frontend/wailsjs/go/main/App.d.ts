@@ -14,6 +14,8 @@ export function CheckSelfUpdate():Promise<main.SelfUpdateInfo>;
 
 export function CheckUpdate():Promise<void>;
 
+export function DismissDNSOffer():Promise<void>;
+
 export function GetPresets():Promise<Array<main.Preset>>;
 
 export function GetState():Promise<main.State>;
@@ -30,9 +32,13 @@ export function SetConfig(arg1:main.Config):Promise<void>;
 
 export function SetDomains(arg1:string,arg2:string):Promise<string>;
 
+export function SetPublicDNS():Promise<void>;
+
 export function SetTgProxy(arg1:boolean):Promise<void>;
 
 export function SetTheme(arg1:string):Promise<void>;
+
+export function ShouldOfferDNS():Promise<boolean>;
 
 export function Start():Promise<void>;
 

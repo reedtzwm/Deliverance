@@ -26,6 +26,10 @@ export function CheckUpdate() {
   return window['go']['main']['App']['CheckUpdate']();
 }
 
+export function DismissDNSOffer() {
+  return window['go']['main']['App']['DismissDNSOffer']();
+}
+
 export function GetPresets() {
   return window['go']['main']['App']['GetPresets']();
 }
@@ -58,12 +62,20 @@ export function SetDomains(arg1, arg2) {
   return window['go']['main']['App']['SetDomains'](arg1, arg2);
 }
 
+export function SetPublicDNS() {
+  return window['go']['main']['App']['SetPublicDNS']();
+}
+
 export function SetTgProxy(arg1) {
   return window['go']['main']['App']['SetTgProxy'](arg1);
 }
 
 export function SetTheme(arg1) {
   return window['go']['main']['App']['SetTheme'](arg1);
+}
+
+export function ShouldOfferDNS() {
+  return window['go']['main']['App']['ShouldOfferDNS']();
 }
 
 export function Start() {

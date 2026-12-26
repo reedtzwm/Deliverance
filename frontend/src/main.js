@@ -1,6 +1,7 @@
 import './style.css';
 import {
   GetState, Start, Stop, AutoSelect, CheckUpdate, SelectBat, SetConfig, CancelOperation,
+  ShouldOfferDNS, DismissDNSOffer, SetPublicDNS,
   QuitApp, CheckSelfUpdate, ApplySelfUpdate, AppVersion, GetPresets, SetDomains,
   SetTgProxy, OpenTgLink, SetTheme, RunDiagnostics,
 } from '../wailsjs/go/main/App';
@@ -130,7 +131,7 @@ $('btnDiag').onclick = () => RunDiagnostics();
 
 // окно диагностики открывается поверх приложения, а не отдельным окном ОС
 function openDiag() { $('diagModal').hidden = false; }
-function closeDiag() { $('diagModal').hidden = true; }
+function closeDiag() { $('diagModal').hidden = true; showUpdateOffer(); }
 $('btnDiagOpen').onclick = openDiag;
 $('btnDiagClose').onclick = closeDiag;
 $('diagModal').addEventListener('mousedown', (e) => { if (e.target === $('diagModal')) closeDiag(); });
@@ -224,11 +225,79 @@ $('btnDomains').onclick = async () => {
 // ---- обновление самой программы ----
 let selfInfo = null;
 let selfBusy = false;
+let notifiedVersion = '';
+
+function showUpdateOffer() {
+  if (!selfInfo?.available || selfInfo.latest === notifiedVersion ||
+      !$('dnsOffer').hidden || !$('diagModal').hidden) return;
+  notifiedVersion = selfInfo.latest;
+  $('updateOfferText').textContent = `Версия ${selfInfo.latest} доступна на GitHub. Установлена версия ${selfInfo.current}.`;
+  $('updateOffer').hidden = false;
+  $('updateLater').focus();
+}
+
+$('updateLater').onclick = () => { $('updateOffer').hidden = true; };
+$('updateApply').onclick = () => {
+  $('updateOffer').hidden = true;
+  document.querySelector('.nav[data-page="settings"]').click();
+  refreshSelf(true);
+};
+
+async function closeDNSOffer() {
+  await DismissDNSOffer();
+  $('dnsOffer').hidden = true;
+  showUpdateOffer();
+}
+
+async function changeDNS(apply) {
+  const status = $('dnsOffer').hidden ? $('dnsText') : $('dnsOfferText');
+  const buttons = ['btnDNS', 'dnsApply', 'dnsSkip'].map($);
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    if (apply) {
+      status.textContent = 'Применяю DNS…';
+      await SetPublicDNS();
+      $('dnsText').textContent = 'DNS Windows установлены — 1.1.1.1 и 8.8.8.8.';
+    }
+    if (!$('dnsOffer').hidden) await closeDNSOffer();
+  } catch (err) {
+    status.textContent = String(err);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+$('btnDNS').onclick = () => changeDNS(true);
+$('dnsApply').onclick = () => changeDNS(true);
+$('dnsSkip').onclick = () => changeDNS(false);
 EventsOn('self-update', (message) => {
   $('selfText').textContent = message;
 });
 
-async function refreshSelf(apply) {
+function renderSelfInfo(result) {
+  const t = $('selfText');
+  const button = $('btnSelf');
+  selfInfo = result;
+  button.textContent = 'Проверить';
+  if (!selfInfo.configured) {
+    t.textContent = 'Источник обновлений не настроен';
+  } else if (selfInfo.error) {
+    t.textContent = 'Ошибка проверки: ' + selfInfo.error;
+  } else if (selfInfo.available) {
+    t.textContent = `Доступна версия ${selfInfo.latest} (сейчас ${selfInfo.current})`;
+    button.textContent = 'Обновить';
+  } else {
+    t.textContent = `Версия ${selfInfo.current} · установлена последняя`;
+  }
+}
+
+EventsOn('self-update-available', (result) => {
+  if (selfBusy) return;
+  renderSelfInfo(result);
+  showUpdateOffer();
+});
+
+async function refreshSelf(apply, automatic = false) {
   if (selfBusy) return;
   selfBusy = true;
   const t = $('selfText');
@@ -243,21 +312,16 @@ async function refreshSelf(apply) {
       return;
     }
 
-    button.textContent = 'Проверка…';
-    t.textContent = 'Проверяю доступные версии…';
-    selfInfo = await CheckSelfUpdate();
-    button.textContent = 'Проверить';
-    if (!selfInfo.configured) {
-      t.textContent = 'Источник обновлений не настроен';
-    } else if (selfInfo.error) {
-      t.textContent = 'Ошибка проверки: ' + selfInfo.error;
-    } else if (selfInfo.available) {
-      t.textContent = `Доступна версия ${selfInfo.latest} (сейчас ${selfInfo.current})`;
-      button.textContent = 'Обновить';
-    } else {
-      t.textContent = `Версия ${selfInfo.current} · установлена последняя`;
+    if (!automatic) {
+      button.textContent = 'Проверка…';
+      t.textContent = 'Проверяю доступные версии…';
     }
+    const result = await CheckSelfUpdate();
+    if (automatic && result.error) return;
+    renderSelfInfo(result);
+    if (automatic) showUpdateOffer();
   } catch (err) {
+    if (automatic) return;
     t.textContent = 'Ошибка обновления: ' + String(err);
     button.textContent = selfInfo?.available ? 'Обновить' : 'Проверить';
   } finally {
@@ -269,3 +333,11 @@ $('btnSelf').onclick = () => refreshSelf(true);
 
 GetState().then(render);
 AppVersion().then((v) => { if (!selfBusy && !selfInfo) $('selfText').textContent = `Версия ${v}`; });
+
+ShouldOfferDNS().then(offer => {
+  if (!offer) return;
+  $('dnsOffer').hidden = false;
+  $('dnsSkip').focus();
+}).catch(err => {
+  $('dnsText').textContent = String(err);
+}).finally(() => refreshSelf(false, true));

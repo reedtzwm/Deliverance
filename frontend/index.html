@@ -141,6 +141,13 @@
 
       <div class="card">
         <div class="row">
+          <div><b>DNS Windows</b><span class="muted" id="dnsText" role="status">Cloudflare 1.1.1.1 и Google 8.8.8.8</span></div>
+          <button id="btnDNS" class="btn small">Сменить DNS</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
           <div><b>Диагностика сети</b><span class="muted">Проверка доступности Discord, YouTube, Telegram и ваших доменов</span></div>
           <button id="btnDiagOpen" class="btn small">Открыть</button>
         </div>
@@ -160,6 +167,28 @@
       <div class="log" id="log"></div>
     </section>
   </main>
+
+  <div class="modal" id="dnsOffer" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dnsTitle">
+      <h1 id="dnsTitle">Сменить DNS Windows?</h1>
+      <div id="dnsOfferText" role="status">Если YouTube не открывается, попробуйте DNS Cloudflare (1.1.1.1) и Google (8.8.8.8). Изменение действует на активные IPv4-подключения Windows и заменяет их текущий DNS.</div>
+      <div class="mbtns">
+        <button id="dnsApply" class="btn solid">Сменить DNS</button>
+        <button id="dnsSkip" class="btn">Пропустить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="updateOffer" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+      <h1 id="updateTitle">Доступно обновление DZapret</h1>
+      <div id="updateOfferText"></div>
+      <div class="mbtns">
+        <button id="updateApply" class="btn solid">Обновить</button>
+        <button id="updateLater" class="btn">Позже</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ОКНО ДИАГНОСТИКИ (внутри приложения) -->
   <div class="modal" id="diagModal" hidden>

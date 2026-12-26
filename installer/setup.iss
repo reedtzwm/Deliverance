@@ -2,7 +2,7 @@
 ; Файлы zapret приложение скачивает само в %ProgramData%\DZapret.
 #define AppName "DZapret"
 #ifndef AppVer
-  #define AppVer "1.8.4"
+  #define AppVer "1.8.5"
 #endif
 #define AppExe  "dzapret.exe"
 

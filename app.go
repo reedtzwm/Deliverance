@@ -40,6 +40,7 @@ func (a *App) startup(ctx context.Context) {
 	}
 	go a.startTray()
 	go a.watchdogLoop()
+	go a.watchSelfUpdates()
 	go a.boot()
 }
 
